@@ -1,0 +1,302 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Shoe Photogrammetry</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: one long page. Hero pairs the thesis with a live point-cloud shoe ringed by camera positions; below it, sections follow the report order (objectives, datasets, outcomes). */
+:root{
+  --bg:#EBEFF2; --surface:#F7F9FA; --ink:#101B24; --muted:#556470; --line:#C9D2D9; --accent:#D9480F; --accent-ink:#FFFFFF; --soft:#DDE4E9;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D141A;--surface:#141D25;--ink:#E7EDF1;--muted:#8D9CA8;--line:#25323C;--accent:#FF7A3D;--accent-ink:#0D141A;--soft:#1B2630;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0D141A;--surface:#141D25;--ink:#E7EDF1;--muted:#8D9CA8;--line:#25323C;--accent:#FF7A3D;--accent-ink:#0D141A;--soft:#1B2630;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);margin:0}
+.wrap{max-width:1120px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:clamp(2.4rem,6vw,4.4rem);font-weight:700}
+h2{font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:700}
+h3{font-size:1.15rem;font-weight:500}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.mono{font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+header.top{padding-block:20px}
+header.top .wrap{display:flex;gap:16px 28px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:700;font-size:1.05rem;text-decoration:none}
+nav{display:flex;gap:6px 22px;flex-wrap:wrap}
+nav a{font-size:.92rem;color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:1px solid transparent}
+nav a:hover{color:var(--ink);border-color:var(--accent)}
+
+.hero{padding-block:clamp(24px,5vw,56px) clamp(40px,6vw,72px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:center}
+.hero .lede{font-size:1.15rem;color:var(--muted);max-width:34em;margin-top:20px}
+.hero h1{margin-top:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
+.tag{font:500 .76rem/1 var(--mono);letter-spacing:.04em;padding:8px 11px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;aspect-ratio:1/1;max-height:560px;cursor:grab;touch-action:pan-y}
+.stage canvas:active{cursor:grabbing}
+.stage-bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.stage-bar button{font:500 .8rem/1 var(--mono);padding:9px 12px;border-radius:4px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.stage-bar button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stage-note{padding:0 12px 12px;font-size:.82rem;color:var(--muted)}
+
+section{padding-block:clamp(44px,7vw,84px);border-top:1px solid var(--line)}
+.head{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:16px 40px;margin-bottom:36px}
+.head p{color:var(--muted);max-width:40em}
+
+.obj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.obj li{list-style:none;padding:22px 24px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-width:0}
+.obj li:nth-child(odd){border-right:1px solid var(--line)}
+.obj li:nth-last-child(-n+2){border-bottom:0}
+.obj{margin:0;padding:0}
+
+.steps{display:flex;gap:0;overflow-x:auto;margin:0;padding:0 0 6px;list-style:none;scroll-snap-type:x proximity}
+.steps li{flex:1 0 150px;padding:18px 16px 18px 0;border-top:2px solid var(--ink);scroll-snap-align:start;margin-right:14px;min-width:0}
+.steps li.opt{border-top-style:dashed;border-color:var(--muted)}
+.steps b{display:block;font:500 .78rem/1 var(--mono);color:var(--accent);margin-bottom:10px}
+.steps span{font-size:.88rem;color:var(--muted);display:block;margin-top:6px}
+
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px;align-items:start}
+.spec{margin:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.spec div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.spec div:last-child{border-bottom:0}
+.spec dt{font:500 .78rem/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.spec dd{margin:0}
+.spec strong{font-weight:500;font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:22px}
+.panel + .panel{margin-top:20px}
+.panel h3{margin-bottom:6px}
+.panel p.s{color:var(--muted);font-size:.92rem}
+.ov{position:relative;height:120px;margin:18px 0 8px;background:var(--soft);border-radius:6px;overflow:hidden}
+.ov i{position:absolute;top:18px;bottom:18px;border:2px solid var(--ink);border-radius:3px;font-style:normal}
+.ov i.b{border-color:var(--accent)}
+.ov u{position:absolute;top:18px;bottom:18px;background:var(--accent);opacity:.28}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.big{font:500 1.6rem/1 var(--mono)}
+.avoid{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.avoid li{font:400 .82rem/1 var(--mono);padding:8px 10px;border-radius:4px;background:var(--soft)}
+
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.out li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.out li p{color:var(--muted);font-size:.95rem}
+.cond{align-self:flex-start;font:500 .72rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border-radius:4px;border:1px dashed var(--muted);color:var(--muted)}
+.cond.fix{border:1px solid var(--line);color:var(--ink);background:var(--soft)}
+.files{display:flex;gap:6px;flex-wrap:wrap}
+.files span{font:500 .8rem/1 var(--mono);padding:6px 9px;border-radius:4px;background:var(--ink);color:var(--bg)}
+.files span.maybe{background:transparent;color:var(--ink);border:1px dashed var(--muted)}
+.note{margin-top:28px;padding:24px;border-left:4px solid var(--accent);background:var(--surface);border-radius:0 10px 10px 0;display:grid;gap:8px}
+.note p{color:var(--muted);max-width:60em}
+
+footer{border-top:1px solid var(--line);padding-block:32px 48px;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;gap:12px 32px;justify-content:space-between;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .hero .wrap,.head,.cols{grid-template-columns:minmax(0,1fr)}
+  .head{margin-bottom:24px}
+}
+@media (max-width:620px){
+  .obj,.out{grid-template-columns:minmax(0,1fr)}
+  .obj li:nth-child(odd){border-right:0}
+  .obj li{border-bottom:1px solid var(--line)!important}
+  .obj li:last-child{border-bottom:0!important}
+  .spec div{grid-template-columns:minmax(0,1fr);gap:4px}
+}
+</style>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top">Shoe Photogrammetry</a>
+  <nav aria-label="Sections"><a href="#objectives">Objectives</a><a href="#datasets">Datasets</a><a href="#outcomes">Expected outcomes</a></nav>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+  <div>
+    <span class="mono">Project report</span>
+    <h1>3D Reconstruction of Shoes Using Digital Photogrammetry</h1>
+    <p class="lede">One shoe, 40 to 70 overlapping photographs, and software that works out where every photo was taken from. The result is a point cloud, a surface mesh and a model you can rotate.</p>
+    <div class="chips"><span class="tag">Self-collected photos</span><span class="tag">Phone or digital camera</span><span class="tag">PLY / OBJ export</span></div>
+  </div>
+  <div class="stage">
+    <canvas id="scene" tabindex="0" role="img" aria-label="Rotating 3D point cloud of a shoe surrounded by camera positions. Drag or use arrow keys to rotate."></canvas>
+    <div class="stage-bar" role="group" aria-label="Highlight camera angles">
+      <button type="button" data-g="all" aria-pressed="true">All angles</button>
+      <button type="button" data-g="front" aria-pressed="false">Front</button>
+      <button type="button" data-g="back" aria-pressed="false">Back</button>
+      <button type="button" data-g="left" aria-pressed="false">Left</button>
+      <button type="button" data-g="right" aria-pressed="false">Right</button>
+      <button type="button" data-g="top" aria-pressed="false">Top</button>
+      <button type="button" data-g="low" aria-pressed="false">Low / oblique</button>
+    </div>
+    <p class="stage-note" id="stageNote">Illustration only: a stand-in shoe shape and 45 example camera positions. Drag to rotate.</p>
+  </div>
+</div></div>
+
+<section id="objectives"><div class="wrap">
+  <div class="head"><h2>Objectives</h2><p>The project covers the full path from camera to 3D file, then checks how good the result is.</p></div>
+  <ul class="obj">
+    <li><span class="mono">Capture</span><p>Take multiple overlapping photographs of a shoe from different angles with a mobile phone or digital camera.</p></li>
+    <li><span class="mono">Reconstruct</span><p>Use digital photogrammetry to process the photographs and rebuild the shoe as a three-dimensional model.</p></li>
+    <li><span class="mono">Match</span><p>Find common features between photographs so the software can estimate camera positions and the shoe's shape.</p></li>
+    <li><span class="mono">Inspect</span><p>Generate and inspect a 3D point cloud and, where image quality and software allow, create a 3D surface mesh.</p></li>
+    <li><span class="mono">Visualize</span><p>View the reconstructed shoe and export it in a suitable 3D file format.</p></li>
+    <li><span class="mono">Evaluate</span><p>Judge the quality of the reconstruction and note limits such as missing areas, blur, reflections and weak surface texture.</p></li>
+  </ul>
+  <h3 style="margin:48px 0 18px">Planned pipeline</h3>
+  <ol class="steps">
+    <li><b>1</b>Photograph the shoe<span>40–70 images, all angles</span></li>
+    <li><b>2</b>Match features<span>Shared points between photos</span></li>
+    <li><b>3</b>Align cameras<span>Estimated camera positions</span></li>
+    <li><b>4</b>Sparse point cloud<span>Approximate 3D structure</span></li>
+    <li class="opt"><b>5</b>Dense point cloud<span>If hardware and images allow</span></li>
+    <li class="opt"><b>6</b>Surface mesh<span>If hardware and images allow</span></li>
+    <li><b>7</b>Export and evaluate<span>PLY, OBJ, maybe STL</span></li>
+  </ol>
+</div></section>
+
+<section id="datasets"><div class="wrap">
+  <div class="head"><h2>Datasets</h2><p>The main dataset is a set of photographs collected for this project. A single shoe is the object for reconstruction.</p></div>
+  <div class="cols">
+    <dl class="spec">
+      <div><dt>Images</dt><dd><strong>40–70</strong> clear photographs of one shoe, taken from the front, back, left, right, top and low/oblique angles. The final number depends on the shoe and the reconstruction quality.</dd></div>
+      <div><dt>Format</dt><dd>Original <strong>JPG/JPEG</strong> or <strong>PNG</strong>, preferably at the camera's full resolution. No screenshots or heavily compressed images.</dd></div>
+      <div><dt>Overlap</dt><dd>Adjacent photographs share about <strong>60–80%</strong> of the visible shoe area so the software can find matching features.</dd></div>
+      <div><dt>Conditions</dt><dd>Consistent, soft lighting. The shoe stays still while the camera moves around it.</dd></div>
+      <div><dt>Background</dt><dd>Simple and non-reflective. On a turntable, keep camera position and lighting consistent and keep enough background features visible for alignment.</dd></div>
+      <div><dt>Scale</dt><dd>A ruler or another object of known length beside the shoe in some photographs, to set real-world scale.</dd></div>
+      <div><dt>Derived data</dt><dd>Camera positions, a sparse or dense point cloud and a 3D mesh. These come out of the processing and are not part of the original image dataset.</dd></div>
+    </dl>
+    <div>
+      <div class="panel">
+        <h3>How much should photos overlap?</h3>
+        <p class="s">Drag to see how far the camera moves between two neighbouring shots.</p>
+        <div class="ov" id="ov" aria-hidden="true"><u id="ovU"></u><i id="ovA"></i><i class="b" id="ovB"></i></div>
+        <div class="row"><span class="mono">Shared view</span><span class="big" id="ovV">70%</span></div>
+        <input id="ovR" type="range" min="60" max="80" value="70" step="1" aria-label="Overlap between adjacent photographs">
+      </div>
+      <div class="panel">
+        <h3>Avoid</h3>
+        <p class="s">These make features harder to match.</p>
+        <ul class="avoid"><li>Flash glare</li><li>Strong shadows</li><li>Motion blur</li><li>Digital zoom</li></ul>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="outcomes"><div class="wrap">
+  <div class="head"><h2>Expected outcomes</h2><p>Some outcomes are certain to be produced. Others depend on the software, the computer hardware and the quality of the photographs.</p></div>
+  <ul class="out">
+    <li><span class="cond fix">Planned</span><h3>Organized image dataset</h3><p>Photographs of the selected shoe from multiple viewpoints.</p></li>
+    <li><span class="cond">If enough matching features</span><h3>Aligned photographs</h3><p>Photographs aligned with estimated camera positions.</p></li>
+    <li><span class="cond fix">Planned</span><h3>Sparse point cloud</h3><p>The approximate 3D structure of the shoe.</p></li>
+    <li><span class="cond">If software, hardware and images allow</span><h3>Dense cloud and surface mesh</h3><p>A denser point cloud and a 3D surface mesh.</p></li>
+    <li><span class="cond fix">Planned</span><h3>Rotatable 3D view</h3><p>An interactive view for inspecting the reconstructed shoe from different angles.</p></li>
+    <li><span class="cond fix">Planned</span><h3>Exported model files</h3><p>Standard 3D formats for use elsewhere.</p><div class="files"><span>PLY</span><span>OBJ</span><span class="maybe">STL if mesh suits</span></div></li>
+    <li style="grid-column:1/-1"><span class="cond fix">Planned</span><h3>Short quality evaluation</h3><p>How complete and how good the model looks, including holes, noisy areas and parts that could not be reconstructed.</p></li>
+  </ul>
+  <div class="note">
+    <h3>These are expected outcomes</h3>
+    <p>Final model quality and the number of successfully reconstructed images or points will be reported after the photographs are processed. Photogrammetry can struggle with plain, glossy, black or highly reflective shoe surfaces, so suitable lighting and visible surface texture matter.</p>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>Dataset source: images self-collected with a mobile phone or digital camera. No personal or patient data is required.</span>
+  <span class="mono">3D Reconstruction of Shoes Using Digital Photogrammetry</span>
+</div></footer>
+
+<script>
+(function(){
+  /* overlap demo */
+  var r=document.getElementById('ovR');
+  function ov(){
+    var o=+r.value, box=document.getElementById('ov'), w=box.clientWidth, fw=Math.min(w*0.62,260), shift=fw*(1-o/100), left=(w-(fw+shift))/2;
+    var a=document.getElementById('ovA'), b=document.getElementById('ovB'), u=document.getElementById('ovU');
+    a.style.left=left+'px';a.style.width=fw+'px';
+    b.style.left=(left+shift)+'px';b.style.width=fw+'px';
+    u.style.left=(left+shift)+'px';u.style.width=(fw-shift)+'px';
+    document.getElementById('ovV').textContent=o+'%';
+  }
+  r.addEventListener('input',ov);window.addEventListener('resize',ov);ov();
+
+  /* point cloud scene */
+  var cv=document.getElementById('scene'),ctx=cv.getContext('2d');
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var seed=11;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+  function Wd(t){return 0.30*Math.pow(Math.sin(Math.PI*Math.pow(t,0.8)),0.55)*(0.78+0.3*t);}
+  function Ht(t){return 0.13+0.42*Math.exp(-Math.pow((t-0.1)/0.17,2))+0.14*Math.exp(-Math.pow((t-0.5)/0.22,2));}
+  var P=[],i,t,th,w,h,yo=-0.2;
+  for(i=0;i<1500;i++){t=0.01+rnd()*0.98;w=Wd(t)*1.04;var z=(rnd()*2-1)*w;P.push([(t-0.5)*2,-0.08+yo,z,0]);}
+  for(i=0;i<900;i++){t=0.01+rnd()*0.98;w=Wd(t)*1.04;var s=rnd()<0.5?-1:1;P.push([(t-0.5)*2,-rnd()*0.08+yo,s*w,0]);}
+  for(i=0;i<4200;i++){t=0.02+rnd()*0.96;th=rnd()*Math.PI;
+    if(t>0.05&&t<0.33&&Math.abs(th-Math.PI/2)<0.6)continue;
+    h=Ht(t);w=Wd(t)*0.97;P.push([(t-0.5)*2,h*Math.sin(th)+yo,w*Math.cos(th),0]);}
+  for(i=0;i<9;i++){t=0.36+i*0.034;h=Ht(t);w=Wd(t)*0.97;
+    for(var k=0;k<14;k++){var a=Math.PI/2+(rnd()-0.5)*0.7;P.push([(t-0.5)*2+(rnd()-0.5)*0.02,h*Math.sin(a)+yo+0.012,w*Math.cos(a),1]);}}
+  var C=[];
+  function cam(g,az,el){az*=Math.PI/180;el*=Math.PI/180;var R=1.75;C.push({g:g,x:R*Math.cos(el)*Math.cos(az),y:R*Math.sin(el),z:R*Math.cos(el)*Math.sin(az)});}
+  [['front',0],['right',90],['back',180],['left',270]].forEach(function(c){for(var j=0;j<6;j++)cam(c[0],c[1]-37.5+j*15,10+(j%2)*14);});
+  for(i=0;i<8;i++)cam('top',i*45,68);cam('top',0,88);
+  for(i=0;i<12;i++)cam('low',i*30+15,40);
+  var counts={};C.forEach(function(c){counts[c.g]=(counts[c.g]||0)+1;});
+  var names={front:'Front',back:'Back',left:'Left side',right:'Right side',top:'Top',low:'Low / oblique'};
+  var active='all',yaw=0.6,pitch=0.28,drag=null,wd=0,ht=0,dpr=1;
+  function size(){dpr=Math.min(window.devicePixelRatio||1,2);wd=cv.clientWidth;ht=cv.clientHeight;cv.width=wd*dpr;cv.height=ht*dpr;}
+  function col(n){return getComputedStyle(cv).getPropertyValue(n).trim()||'#888';}
+  function draw(){
+    if(!wd)return;
+    var ink=col('--ink'),acc=col('--accent'),mut=col('--muted');
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,wd,ht);
+    var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),D=7,S=Math.min(wd,ht)/4.1,cx=wd/2,cyy=ht/2;
+    function pr(x,y,z){var x1=x*cy+z*sy,z1=-x*sy+z*cy,y2=y*cp-z1*sp,z2=y*sp+z1*cp,f=D/(D+z2);return [cx+x1*f*S,cyy-y2*f*S,z2,f];}
+    var n,p,q;
+    // ground ring
+    ctx.strokeStyle=mut;ctx.globalAlpha=0.35;ctx.lineWidth=1;ctx.beginPath();
+    for(n=0;n<=64;n++){var a=n/64*Math.PI*2;q=pr(1.75*Math.cos(a),-0.28,1.75*Math.sin(a));n?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}
+    ctx.stroke();
+    // cameras (behind shoe handled by simple depth split)
+    var origin=pr(0,0,0);
+    function drawCams(back){
+      C.forEach(function(c){
+        var q=pr(c.x,c.y,c.z);if((q[2]>origin[2])!==back)return;
+        var on=active==='all'||active===c.g,dim=active!=='all'&&!on;
+        ctx.globalAlpha=dim?0.25:0.9;
+        ctx.strokeStyle=on?acc:mut;ctx.fillStyle=on?acc:mut;
+        if(active!=='all'&&on){ctx.globalAlpha=0.4;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(origin[0],origin[1]);ctx.stroke();ctx.globalAlpha=1;}
+        var r=(active!=='all'&&on?5:3.6)*q[3];
+        ctx.fillRect(q[0]-r,q[1]-r*0.7,r*2,r*1.4);
+        ctx.beginPath();ctx.arc(q[0],q[1],r*0.45,0,7);ctx.fillStyle=col('--surface');ctx.fill();
+      });
+    }
+    drawCams(true);
+    for(n=0;n<P.length;n++){p=P[n];q=pr(p[0],p[1],p[2]);
+      var d=Math.max(0,Math.min(1,(q[2]+1.2)/2.4));
+      ctx.globalAlpha=0.9-0.55*d;ctx.fillStyle=p[3]?acc:ink;
+      var sz=(p[3]?2.2:1.5)*q[3];ctx.fillRect(q[0]-sz/2,q[1]-sz/2,sz,sz);}
+    drawCams(false);
+    ctx.globalAlpha=1;
+  }
+  var raf=null;
+  function loop(){if(!document.hidden){if(!drag)yaw+=0.004;draw();}raf=requestAnimationFrame(loop);}
+  function start(){size();draw();if(!reduce&&!raf)raf=requestAnimationFrame(loop);}
+  window.addEventListener('resize',function(){size();draw();});
+  cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',function(e){if(!drag)return;yaw+=(e.clientX-drag.x)*0.01;pitch=Math.max(-0.5,Math.min(1.3,pitch+(e.clientY-drag.y)*0.01));drag={x:e.clientX,y:e.clientY};if(reduce)draw();});
+  function end(){drag=null;}
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('keydown',function(e){var m={ArrowLeft:[-0.15,0],ArrowRight:[0.15,0],ArrowUp:[0,0.1],ArrowDown:[0,-0.1]}[e.key];if(m){e.preventDefault();yaw+=m[0];pitch=Math.max(-0.5,Math.min(1.3,pitch+m[1]));draw();}});
+  document.querySelectorAll('.stage-bar button').forEach(function(b){b.addEventListener('click',function(){
+    active=b.dataset.g;document.querySelectorAll('.stage-bar button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+    document.getElementById('stageNote').textContent=active==='all'?'Illustration only: a stand-in shoe shape and '+C.length+' example camera positions. Drag to rotate.':names[active]+': '+counts[active]+' example camera positions. Illustration only.';
+    if(reduce)draw();});});
+  start();
+})();
+</script>
+
+</body></html>
